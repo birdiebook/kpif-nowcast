@@ -514,9 +514,7 @@ Lagring räknas som 0. Ett elområde per land på kartan. Åtta visningsgrupper 
 palettens validerade ordning.
 **Läckage:** inget. Sektionen är beskrivande och används inte i någon modell. Ett eventuellt prognosvärde (till exempel
 priskoppling SE4–DE eller tysk fossilandel som feature för el-komponenten) ska testas förregistrerat i ett eget spår.
-**Overifierat:** Energy-Charts svar har inte gått att hämta från agentmiljön (nätverksregel). Formatet bygger på andras
-kod och testas med syntetiska svar. Tecknet på gränsflöden (positivt = import) kontrolleras i loggen från första
-veckokörningen ("sign check": Sverige ska normalt vara nettoexportör).
+**Verifierat i Actions (2026-12-04):** 27 länder, 33 elområden och 10 flödesrapportörer hämtades. Tecknet på flödena stämmer (positivt = import): Sverige hade 22,2 GW produktion och 18,2 GW förbrukning, och nettoflödet var −4,1 GW. Kontrollen skrivs i varje veckologg. Danmark saknas: Energy-Charts svarar 404 på `country=dk`. Energinet kan ersätta det men är blockerat från agentmiljön (BLOCKED, eget spår).
 
 ## 2026-12-04 – Samma-dagshämtning i observationstabellen
 **Problem:** veckohämtningen föll på datatestet `unique_key` (`hh_consumption_yy`, 2026-10). Skuggkörningen (05:23 UTC)
