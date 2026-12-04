@@ -38,6 +38,7 @@ Det är ett rättvist men lite generöst riktmärke för oss.
 | Källa | Vad | Frekvens | Från | Fördröjning | Åtkomst | Villkor | Fas |
 |---|---|---|---|---|---|---|---|
 | ENTSO-E ⚠️ | Elspotpris SE1–SE4 | Timme | ~2015 | Dagen före | API, gratis token (registrering) | Återanvändning med källhänvisning | 3 |
+| Energy-Charts (Fraunhofer ISE) | Elmix per kraftslag, day-ahead-pris per elområde, fysiska gränsflöden, ca 28 länder | 15 min/timme | (vi hämtar 7 dagar) | Timmar; senaste dagarna preliminära | API utan nyckel (`api.energy-charts.info`) | CC BY 4.0 (per svar i `license_info`) | Sverigeläget (beskrivande) |
 | elprisetjustnu.se ✅ | Elspotpris SE1–SE4 | Timme/15 min | 2021-11-01 | Dagen före | Öppet JSON-API | Fritt, källhänvisning | 3 |
 | Energinet Energi Data Service ✅ | Elspotpris SE3, SE4 (dataset `Elspotprices`, EUR/MWh) | Timme | 2011-11-01 | Dagen före | `api.energidataservice.dk`, ingen nyckel, ~1 dataanrop per 5 min | CC BY 4.0, "Source: Energinet (www.energidataservice.dk)" | 3 |
 | SCB EN0301 ✅ | Elhandelspriser per avtalstyp och elområde | Månad | 2013M04 | ~1–2 mån | v1 (flytta till v2) | CC0 | 3 |

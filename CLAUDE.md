@@ -102,6 +102,8 @@ till main. Den väntar inte på godkännande för det som går att verifiera med
   på `auto/status`): 35 serier (resor, hyror, Prospera, el, kronan, snabb-KPI) i sex katalogmoduler, kalender för administrerade
   priser (`admin_calendar.py`, förslag till `--adjust` i månadsrutinen), V2 negativ (inget klarade skärmen,
   53 varianter totalt), testsvit ca 15 min (`-n 3`).
+- **Elen i Europa** ✅ (2026-12-04): Sverigeläget-sektion med karta, elmix, priser och flöden från Energy-Charts
+  (`elmix.py`, `sources/energycharts.py`), hämtas i `pipeline weekly`. Beskrivande, inte i modellen.
 - **Fas 6** – drift oberoende av egen dator, delvis ✅: GitHub Actions (veckohämtning, skuggprognoser,
   Pages), DuckDB-datatester, champion/challenger i SCORECARD. Kvar: objektlagring, MLflow,
   revisionsversioner (vintages) i observationstabellen.

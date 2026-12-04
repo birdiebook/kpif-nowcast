@@ -54,6 +54,22 @@
   @media (max-width: 640px) { .sv .sv-map-wrap { grid-template-columns: minmax(0, 1fr); } }
   .sv .sv-map-legend { display: flex; align-items: center; gap: var(--cds-gap-sm); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: var(--cds-gap-xs); }
   .sv .sv-map-legend .bar { width: 120px; height: 10px; border-radius: 3px; }
+  .sv .el-wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--cds-gap-lg); align-items: start; margin-top: var(--cds-gap-md); }
+  @media (max-width: 820px) { .sv .el-wrap { grid-template-columns: minmax(0, 1fr); } }
+  .sv .el-map { min-height: 420px; }
+  .sv .el-map path.land { stroke: var(--color-panel); stroke-width: 0.6; }
+  .sv .el-map path.land.pick { cursor: pointer; }
+  .sv .el-map path.land.sel { stroke: var(--color-fg); stroke-width: 1.6; }
+  .sv .el-map .flow { stroke: var(--color-fg); opacity: 0.75; fill: none; }
+  .sv .el-controls { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); gap: var(--cds-gap-md); }
+  .sv .el-controls select { margin-left: 4px; }
+  .sv .el-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: var(--cds-gap-xs); }
+  .sv .el-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; background: var(--sw); }
+  .sv { --el-c1: #257de0; --el-c2: #f47230; --el-c3: #00b894; --el-c4: #f2a600; --el-c5: #ee7fac; --el-c6: #008a17; --el-c7: #6a4ce2; --el-c8: #ec4647; }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .sv { --el-c1: #338ced; --el-c2: #e76624; --el-c3: #00a888; --el-c4: #d28e05; --el-c5: #e24d8b; --el-c6: #0aac23; --el-c7: #9887ef; --el-c8: #eb6263; }
+  }
+  :root[data-theme="dark"] .sv { --el-c1: #338ced; --el-c2: #e76624; --el-c3: #00a888; --el-c4: #d28e05; --el-c5: #e24d8b; --el-c6: #0aac23; --el-c7: #9887ef; --el-c8: #eb6263; }
 </style>
 
 <div class="sv">
@@ -312,6 +328,64 @@
         <p class="sv-note">Villa 16A, 5 000 kWh, jämfört med året innan.</p>
       </div>
     </div>
+  </section>
+
+  <section id="elen-i-europa" class="sv-card">
+    <h2>Elen i Europa</h2>
+    <p class="sv-sub">Elpriset är en av de största källorna till överraskningar i KPIF. Här syns varför det rör sig: hur elen produceras i Sverige och grannländerna, vad den kostar per elområde och åt vilket håll den flödar. Senaste sju hela dagarna, timvärden.</p>
+    <ul class="sv-text" data-draw="el-facts" data-source="el_text el_land"></ul>
+    <div class="sv-row sv-block el-controls">
+      <label>Färga kartan efter
+        <select id="el-map-measure">
+          <option value="co2">Koldioxidintensitet</option>
+          <option value="price">Spotpris</option>
+          <option value="renewable">Andel förnybart</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="el-map-flows" checked> Visa flöden</label>
+    </div>
+    <div class="el-wrap">
+      <div>
+        <div class="sv-chart el-map" data-draw="el-map" data-source="el_geo el_land el_floden" id="el-map"></div>
+        <div class="sv-map-legend" data-draw="el-map-legend" data-source="el_land"></div>
+        <p class="sv-note">Klicka på ett land för att se dess elmix. Pilarna visar veckans fysiska nettoflöde, tjockare pil = mer GW. Grått = ingen data.</p>
+      </div>
+      <div>
+        <div class="sv-row el-controls">
+          <label>Elmix för
+            <select id="el-mix-country"></select>
+          </label>
+          <label>Visa
+            <select id="el-mix-unit">
+              <option value="gw">GW</option>
+              <option value="pct">Andel %</option>
+            </select>
+          </label>
+        </div>
+        <div class="sv-chart tall" data-draw="el-mix" data-source="el_mix el_land" id="el-mix"></div>
+        <div class="el-legend" data-draw="el-mix-legend" data-source="el_mix"></div>
+        <p class="sv-note" data-draw="el-mix-note" data-source="el_land">—</p>
+        <h3 class="sv-block">Spotpris per timme, EUR/MWh</h3>
+        <div class="sv-chart" data-draw="el-price" data-source="el_pris" id="el-price"></div>
+        <p class="sv-note">Day-ahead-pris. SE4 följer ofta Tyskland timme för timme när överföringen inte är full.</p>
+      </div>
+    </div>
+    <details class="sv-block">
+      <summary>Tabell per land</summary>
+      <div class="sv-table-wrap" data-draw="el-table" data-source="el_land"></div>
+    </details>
+    <details>
+      <summary>Metod och källor</summary>
+      <ul>
+        <li>Källa: Energy-Charts.info (Fraunhofer ISE), CC BY 4.0, med data från ENTSO-E och de nationella stamnätsoperatörerna. De senaste dagarna är preliminära och kan revideras. Hämtas varje söndag.</li>
+        <li>Koldioxidintensitet är en schablon: produktionsvägt medel av fasta livscykelfaktorer per kraftslag (IPCC AR5, medianvärden; brunkol 1 050, stenkol 820, gas 490, olja 650, bio 230, sol 45, vatten 24, kärnkraft 12 och vind 11 g CO₂/kWh). Den räknas på produktionen i landet. Importerad el spåras inte, så måttet visar produktionen och inte konsumtionen.</li>
+        <li>Lagring (pumpkraft, batterier) räknas som 0 när den producerar. Pumpningen räknas inte. Olja och lagring ingår i Övrigt i diagrammet.</li>
+        <li>Kartans pris är ett elområde per land: SE3 för Sverige, NO1 för Norge, DK1 för Danmark, DE-LU för Tyskland och IT-North för Italien.</li>
+        <li>Flöden: fysiska gränsflöden som Energy-Charts redovisar för Sverige och grannländerna, per land och inte per elområde.</li>
+        <li>Bara beskrivande. Inget av detta används i prognosmodellen. Spotpriset som modellen använder kommer från elprisetjustnu.se.</li>
+        <li>Karta: Natural Earth 1:50m (public domain).</li>
+      </ul>
+    </details>
   </section>
 
   <section id="kronan" class="sv-card">
@@ -1530,5 +1604,271 @@
     }
     const p = document.createElement("p"); p.className = "sv-note"; p.textContent = "Källa: " + (d[0] ? d[0].source : "") + ". Urvalsevidens: serierna och testet valdes på samma period."; el.appendChild(p);
   });
+})();
+</script>
+
+<script>
+(function () {
+  // ---------- Elen i Europa (elmix.py): map, hourly mix, prices, flows
+  const { f0, f1 } = window.svFmt;
+  const { tipFor, showTip } = window.svKit;
+  const CATS = ["Vatten", "Gas", "Vind", "Sol", "Övrigt", "Bio", "Kärnkraft", "Kol"]; // = elmix.DISPLAY, palette order
+  const catColor = (c) => `var(--el-c${CATS.indexOf(c) + 1})`;
+  const PRICE_ZONES = ["SE1", "SE2", "SE3", "SE4", "DE-LU"];
+  const zoneColor = (z) => `var(--el-c${PRICE_ZONES.indexOf(z) + 1})`;
+  const ANCHOR = { se: [15.2, 59.6], no: [9.5, 60.5], fi: [25.5, 62.3], dk: [9.6, 55.9], de: [10.4, 51.2], pl: [19.4, 52], nl: [5.6, 52.3],
+    be: [4.6, 50.6], fr: [2.5, 46.6], at: [14.5, 47.6], ch: [8.2, 46.8], cz: [15.4, 49.8], sk: [19.5, 48.7], hu: [19.4, 47.1],
+    si: [14.8, 46.1], hr: [16, 45.4], it: [12.5, 42.8], es: [-3.7, 40.2], pt: [-8, 39.6], ee: [25.5, 58.7], lv: [24.8, 56.9],
+    lt: [23.9, 55.3], ro: [25, 45.9], bg: [25.3, 42.7], gr: [22, 39.3], lu: [6.1, 49.8], uk: [-1.8, 52.8], ie: [-8, 53.3] };
+  const parseT = d3.utcParse("%Y-%m-%dT%H:%M");
+  const DAY = ["sön", "mån", "tis", "ons", "tor", "fre", "lör"];
+  const fmtT = (t) => `${DAY[t.getUTCDay()]} ${t.getUTCDate()}/${t.getUTCMonth() + 1} kl ${String(t.getUTCHours()).padStart(2, "0")}`;
+  const has = (v) => v !== null && v !== undefined;
+  function rows(id) { const d = dash.data(id); return d.status === "ok" ? d.data : null; }
+  function failed(el, ids, msg) {
+    if (ids.some((id) => dash.data(id).status === "error")) { el.textContent = msg; return true; }
+    if (ids.some((id) => dash.data(id).status !== "ok")) { el.textContent = "—"; return true; }
+    return false;
+  }
+  const MEASURES = {
+    co2: { field: "co2", label: "g CO₂/kWh", fmt: f0, lo: "#fde4cf", hi: "#7a2e05", domain: () => [0, 700] },
+    price: { field: "price_eur", label: "EUR/MWh", fmt: f0, lo: "#cce3fd", hi: "#0e3d7e",
+      domain: (d) => [0, Math.max(50, d3.max(d, (r) => r.price_eur) || 0)] },
+    renewable: { field: "renewable_pct", label: "% förnybart", fmt: f0, lo: "#d8f2dc", hi: "#00591a", domain: () => [0, 100] },
+  };
+  const measure = () => MEASURES[document.getElementById("el-map-measure").value] || MEASURES.co2;
+  const colorScale = (m, d) => d3.scaleSequential(m.domain(d), d3.interpolateRgb(m.lo, m.hi)).clamp(true);
+  let selected = "se";
+
+  function landOf() { const d = rows("el_land"); return d ? new Map(d.map((r) => [r.cc, r])) : new Map(); }
+
+  // ---------- facts
+  dash.draw("el-facts", (el) => {
+    el.replaceChildren();
+    if (failed(el, ["el_text", "el_land"], "Eldata kunde inte laddas.")) return;
+    const t = [...rows("el_text")].sort((a, b) => a.order - b.order);
+    const land = rows("el_land");
+    if (!t.length) { el.textContent = "Ingen eldata för veckan."; return; }
+    for (const r of t) { const li = document.createElement("li"); li.textContent = r.text; el.appendChild(li); }
+    const any = land[0];
+    if (any) { const li = document.createElement("li"); li.className = "sv-note"; li.textContent = `Period: ${any.window_start} – ${any.window_end} (svensk tid, preliminära värden).`; el.appendChild(li); }
+  });
+
+  // ---------- map
+  function fixWinding(poly) { // d3-geo wants clockwise exteriors; a flipped ring would cover the globe
+    const f = { type: "Polygon", coordinates: poly };
+    return d3.geoArea(f) > 2 * Math.PI ? poly.map((r) => [...r].reverse()) : poly;
+  }
+  let geoCache = null;
+  function features() {
+    const g = rows("el_geo");
+    if (!g) return null;
+    if (geoCache && geoCache.src === g) return geoCache.f;
+    const f = g.map((r) => ({ type: "Feature", properties: { cc: r.cc, name: r.name },
+      geometry: { type: "MultiPolygon", coordinates: r.polygons.map(fixWinding) } }));
+    geoCache = { src: g, f };
+    return f;
+  }
+
+  dash.draw("el-map", (el) => {
+    el.replaceChildren();
+    if (failed(el, ["el_geo", "el_land", "el_floden"], "Kartan kunde inte laddas.")) return;
+    const feats = features(), land = landOf(), flows = rows("el_floden"), m = measure();
+    const color = colorScale(m, [...land.values()]);
+    const W = el.clientWidth || 420, H = Math.round(Math.min(560, Math.max(380, W * 1.05)));
+    const proj = d3.geoConicConformal().rotate([-12, 0]).parallels([45, 65])
+      .fitExtent([[4, 4], [W - 4, H - 4]], { type: "MultiPoint", coordinates: [[-9, 37], [31, 37], [-6, 70.5], [31, 70.5]] });
+    const path = d3.geoPath(proj);
+    const svg = d3.select(el).append("svg").attr("width", "100%").attr("height", H).attr("viewBox", `0 0 ${W} ${H}`)
+      .attr("role", "img").attr("aria-label", "Karta över Europa färgad efter " + m.label + ", med elflöden mellan länder");
+    svg.append("clipPath").attr("id", "el-clip").append("rect").attr("width", W).attr("height", H);
+    const tip = tipFor(el);
+    const g = svg.append("g").attr("clip-path", "url(#el-clip)");
+    g.selectAll("path").data(feats).join("path")
+      .attr("d", path)
+      .attr("class", (f) => "land" + (land.has(f.properties.cc) ? " pick" : "") + (f.properties.cc === selected ? " sel" : ""))
+      .style("fill", (f) => { const r = land.get(f.properties.cc); return r && has(r[m.field]) ? color(r[m.field]) : "var(--cds-chart-grid)"; })
+      .on("mousemove", (evt, f) => {
+        const r = land.get(f.properties.cc);
+        if (!r) { showTip(el, tip, evt, [f.properties.name, "Ingen data"]); return; }
+        const ni = has(r.net_import_gw) ? (r.net_import_gw < 0 ? `Nettoexport ${f1(-r.net_import_gw)} GW` : `Nettoimport ${f1(r.net_import_gw)} GW`) : null;
+        showTip(el, tip, evt, [r.name,
+          has(r.co2) ? `${f0(r.co2)} g CO₂/kWh (senaste timmen ${has(r.co2_last) ? f0(r.co2_last) : "—"})` : "CO₂: —",
+          `Förnybart ${has(r.renewable_pct) ? f0(r.renewable_pct) : "—"} %, fossilt ${has(r.fossil_pct) ? f0(r.fossil_pct) : "—"} %`,
+          has(r.price_eur) ? `Pris ${r.zone}: ${f0(r.price_eur)} EUR/MWh` + (has(r.price_ore) ? ` (${f0(r.price_ore)} öre/kWh)` : "") : "Pris: —",
+          ...(ni ? [ni] : []), has(r.largest) ? `Störst: ${r.largest}` : ""].filter(Boolean));
+      })
+      .on("mouseleave", () => { tip.hidden = true; })
+      .on("click", (evt, f) => {
+        const sel = document.getElementById("el-mix-country");
+        if (![...sel.options].some((o) => o.value === f.properties.cc)) return;
+        selected = f.properties.cc; sel.value = selected; redraw();
+      });
+
+    if (document.getElementById("el-map-flows").checked) {
+      const fl = flows.filter((r) => ANCHOR[r.from] && ANCHOR[r.to] && r.gw >= 0.05);
+      const w = d3.scaleSqrt([0, d3.max(fl, (r) => r.gw) || 1], [0.8, 7]);
+      const defs = svg.append("defs");
+      defs.append("marker").attr("id", "el-arrow").attr("viewBox", "0 0 10 10").attr("refX", 6).attr("refY", 5)
+        .attr("markerWidth", 4).attr("markerHeight", 4).attr("orient", "auto-start-reverse")
+        .append("path").attr("d", "M0,0L10,5L0,10z").style("fill", "var(--color-fg)");
+      const fg = svg.append("g");
+      for (const r of fl) {
+        const a = proj(ANCHOR[r.from]), b = proj(ANCHOR[r.to]);
+        const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+        const s = [a[0] + dx * 0.22, a[1] + dy * 0.22], e = [a[0] + dx * 0.74, a[1] + dy * 0.74];
+        const mid = [(s[0] + e[0]) / 2 - dy / len * 8, (s[1] + e[1]) / 2 + dx / len * 8]; // slight curve
+        const name = (cc) => (land.get(cc) || {}).name || cc.toUpperCase();
+        const line = [`${name(r.from)} → ${name(r.to)}`, `Snitt ${f1(r.gw)} GW (${f0(r.gwh)} GWh på veckan)`,
+          `Senaste timmen ${r.gw_last >= 0 ? f1(r.gw_last) + " GW samma håll" : f1(-r.gw_last) + " GW motsatt håll"}`];
+        fg.append("path").attr("class", "flow").attr("d", `M${s}Q${mid} ${e}`).attr("stroke-width", w(r.gw)).attr("marker-end", "url(#el-arrow)");
+        fg.append("path").attr("d", `M${s}Q${mid} ${e}`).attr("stroke", "transparent").attr("stroke-width", 14).attr("fill", "none")
+          .on("mousemove", (evt) => showTip(el, tip, evt, line)).on("mouseleave", () => { tip.hidden = true; });
+      }
+    }
+  });
+
+  dash.draw("el-map-legend", (el) => {
+    el.replaceChildren();
+    const land = rows("el_land"); if (!land) return;
+    const m = measure(), [lo, hi] = m.domain(land);
+    const a = document.createElement("span"); a.textContent = m.fmt(lo);
+    const bar = document.createElement("span"); bar.className = "bar"; bar.style.background = `linear-gradient(90deg, ${m.lo}, ${m.hi})`;
+    const b = document.createElement("span"); b.textContent = m.fmt(hi) + (m.field === "co2" ? "+" : "") + " " + m.label;
+    el.append(a, bar, b);
+  });
+
+  // ---------- hourly mix (stacked area), crosshair tooltip
+  function fillCountrySelect() {
+    const sel = document.getElementById("el-mix-country"), mix = rows("el_mix"), land = landOf();
+    if (!mix || sel.options.length) return;
+    const ccs = [...new Set(mix.map((r) => r.cc))];
+    for (const cc of ccs) { const o = document.createElement("option"); o.value = cc; o.textContent = (land.get(cc) || {}).name || cc.toUpperCase(); sel.appendChild(o); }
+    if (ccs.includes(selected)) sel.value = selected; else selected = sel.value;
+  }
+
+  dash.draw("el-mix", (el) => {
+    el.replaceChildren();
+    if (failed(el, ["el_mix", "el_land"], "Elmixen kunde inte laddas.")) return;
+    fillCountrySelect();
+    const pct = document.getElementById("el-mix-unit").value === "pct";
+    const d = rows("el_mix").filter((r) => r.cc === selected);
+    if (!d.length) { el.textContent = "Ingen elmix för landet."; return; }
+    const byT = d3.rollup(d, (v) => Object.fromEntries(v.map((r) => [r.cat, r.mw])), (r) => r.t);
+    const keys = CATS.filter((c) => d.some((r) => r.cat === c && r.mw > 0));
+    const wide = [...byT].map(([t, o]) => {
+      const tot = d3.sum(keys, (k) => o[k] || 0) || 1;
+      return Object.assign({ t: parseT(t), total: tot }, Object.fromEntries(keys.map((k) => [k, pct ? (o[k] || 0) / tot * 100 : (o[k] || 0) / 1000])));
+    }).sort((a, b) => a.t - b.t);
+    const stack = d3.stack().keys(keys)(wide);
+    const W = el.clientWidth || 360, H = 280, m = { l: 40, r: 8, t: 8, b: 22 };
+    const x = d3.scaleUtc(d3.extent(wide, (r) => r.t), [m.l, W - m.r]);
+    const y = d3.scaleLinear([0, pct ? 100 : d3.max(stack[stack.length - 1], (p) => p[1])], [H - m.b, m.t]).nice();
+    const svg = d3.select(el).append("svg").attr("width", "100%").attr("height", H).attr("viewBox", `0 0 ${W} ${H}`)
+      .attr("role", "img").attr("aria-label", "Elproduktion per kraftslag och timme");
+    svg.append("g").attr("class", "grid").selectAll("line").data(y.ticks(4)).join("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y).attr("y2", y);
+    svg.append("g").selectAll("text").data(y.ticks(4)).join("text").attr("x", m.l - 6).attr("y", (v) => y(v) + 4).attr("text-anchor", "end").text((v) => f0(v) + (pct ? " %" : ""));
+    svg.append("g").selectAll("path").data(stack).join("path")
+      .style("fill", (s) => catColor(s.key)).style("stroke", "var(--color-panel)").attr("stroke-width", 0.75)
+      .attr("d", d3.area().x((p) => x(p.data.t)).y0((p) => y(p[0])).y1((p) => y(p[1])));
+    const days = d3.utcDay.range(d3.utcDay.ceil(x.domain()[0]), x.domain()[1]);
+    svg.append("g").selectAll("line").data(days).join("line").attr("class", "ref").attr("x1", x).attr("x2", x).attr("y1", m.t).attr("y2", H - m.b).style("opacity", 0.4);
+    const every = Math.ceil(days.length / Math.max(1, Math.floor((W - m.l) / 70)));
+    svg.append("g").selectAll("text").data(days.filter((_, i) => i % every === 0)).join("text")
+      .attr("x", (t) => x(t) + 3).attr("y", H - 6).text((t) => `${DAY[t.getUTCDay()]} ${t.getUTCDate()}/${t.getUTCMonth() + 1}`);
+    svg.append("text").attr("x", m.l + 4).attr("y", m.t + 12).text(pct ? "Andel av produktionen" : "GW");
+    const tip = tipFor(el);
+    const cross = svg.append("line").attr("class", "ref").attr("y1", m.t).attr("y2", H - m.b).style("display", "none");
+    const bis = d3.bisector((r) => r.t).center;
+    svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", W - m.l - m.r).attr("height", H - m.t - m.b).attr("fill", "transparent")
+      .on("mousemove", (evt) => {
+        const r = wide[bis(wide, x.invert(d3.pointer(evt)[0]))];
+        cross.style("display", null).attr("x1", x(r.t)).attr("x2", x(r.t));
+        showTip(el, tip, evt, [fmtT(r.t), ...[...keys].reverse().filter((k) => r[k] > 0.0005).map((k) => `${k}: ${pct ? f0(r[k]) + " %" : f1(r[k]) + " GW"}`),
+          `Totalt ${f1(r.total / 1000)} GW`]);
+      })
+      .on("mouseleave", () => { tip.hidden = true; cross.style("display", "none"); });
+  });
+
+  dash.draw("el-mix-legend", (el) => {
+    el.replaceChildren();
+    const mix = rows("el_mix"); if (!mix) return;
+    const d = mix.filter((r) => r.cc === selected);
+    for (const c of CATS.filter((c) => d.some((r) => r.cat === c && r.mw > 0)).reverse()) {
+      const s = document.createElement("span"); s.style.setProperty("--sw", catColor(c)); s.textContent = c; el.appendChild(s);
+    }
+  });
+
+  dash.draw("el-mix-note", (el) => {
+    const r = landOf().get(selected);
+    if (!r) { el.textContent = "—"; return; }
+    el.textContent = `${r.name}, veckan: ${has(r.co2) ? f0(r.co2) + " g CO₂/kWh" : "CO₂ —"}, ${has(r.renewable_pct) ? f0(r.renewable_pct) : "—"} % förnybart, `
+      + `${has(r.nuclear_pct) ? f0(r.nuclear_pct) : "—"} % kärnkraft, ${has(r.fossil_pct) ? f0(r.fossil_pct) : "—"} % fossilt. Medelproduktion ${has(r.gen_gw) ? f1(r.gen_gw) : "—"} GW`
+      + (has(r.load_gw) ? `, förbrukning ${f1(r.load_gw)} GW.` : ".");
+  });
+
+  // ---------- prices: SE1-SE4 and Germany
+  dash.draw("el-price", (el) => {
+    el.replaceChildren();
+    if (failed(el, ["el_pris"], "Priserna kunde inte laddas.")) return;
+    const d = rows("el_pris").filter((r) => PRICE_ZONES.includes(r.zone));
+    const series = PRICE_ZONES.map((z) => ({ z, pts: d.filter((r) => r.zone === z).map((r) => ({ t: parseT(r.t), v: r.eur })).sort((a, b) => a.t - b.t) })).filter((s) => s.pts.length);
+    if (!series.length) { el.textContent = "Ingen prisdata."; return; }
+    const all = series.flatMap((s) => s.pts);
+    const W = el.clientWidth || 360, H = 220, m = { l: 40, r: 52, t: 8, b: 22 };
+    const x = d3.scaleUtc(d3.extent(all, (p) => p.t), [m.l, W - m.r]);
+    const y = d3.scaleLinear([Math.min(0, d3.min(all, (p) => p.v)), d3.max(all, (p) => p.v)], [H - m.b, m.t]).nice();
+    const svg = d3.select(el).append("svg").attr("width", "100%").attr("height", H).attr("viewBox", `0 0 ${W} ${H}`)
+      .attr("role", "img").attr("aria-label", "Spotpris per timme i SE1–SE4 och Tyskland");
+    svg.append("g").attr("class", "grid").selectAll("line").data(y.ticks(4)).join("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y).attr("y2", y);
+    svg.append("g").selectAll("text").data(y.ticks(4)).join("text").attr("x", m.l - 6).attr("y", (v) => y(v) + 4).attr("text-anchor", "end").text((v) => f0(v));
+    if (y.domain()[0] < 0) svg.append("line").attr("class", "ref").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(0)).attr("y2", y(0));
+    const days = d3.utcDay.range(d3.utcDay.ceil(x.domain()[0]), x.domain()[1]);
+    const every = Math.ceil(days.length / Math.max(1, Math.floor((W - m.l) / 70)));
+    svg.append("g").selectAll("text").data(days.filter((_, i) => i % every === 0)).join("text")
+      .attr("x", (t) => x(t) + 3).attr("y", H - 6).text((t) => `${DAY[t.getUTCDay()]} ${t.getUTCDate()}/${t.getUTCMonth() + 1}`);
+    for (const s of series) svg.append("path").datum(s.pts).attr("fill", "none").style("stroke", zoneColor(s.z)).attr("stroke-width", s.z === "DE-LU" ? 1.4 : 1.8)
+      .attr("stroke-dasharray", s.z === "DE-LU" ? "4 2" : null).attr("d", d3.line().x((p) => x(p.t)).y((p) => y(p.v)));
+    // direct labels at the right end, nudged apart
+    const labels = series.map((s) => ({ s, y: y(s.pts[s.pts.length - 1].v) })).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < labels.length; i++) labels[i].y = Math.max(labels[i].y, labels[i - 1].y + 12);
+    for (const l of labels) svg.append("text").attr("x", W - m.r + 4).attr("y", l.y + 4).text(l.s.z === "DE-LU" ? "DE" : l.s.z);
+    const tip = tipFor(el);
+    const cross = svg.append("line").attr("class", "ref").attr("y1", m.t).attr("y2", H - m.b).style("display", "none");
+    const ref = series[0].pts, bis = d3.bisector((p) => p.t).center;
+    svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", W - m.l - m.r).attr("height", H - m.t - m.b).attr("fill", "transparent")
+      .on("mousemove", (evt) => {
+        const t = ref[bis(ref, x.invert(d3.pointer(evt)[0]))].t;
+        cross.style("display", null).attr("x1", x(t)).attr("x2", x(t));
+        showTip(el, tip, evt, [fmtT(t), ...series.map((s) => { const p = s.pts.find((q) => +q.t === +t); return `${s.z === "DE-LU" ? "Tyskland" : s.z}: ${p ? f0(p.v) : "—"} EUR/MWh`; })]);
+      })
+      .on("mouseleave", () => { tip.hidden = true; cross.style("display", "none"); });
+  });
+
+  // ---------- table
+  dash.draw("el-table", (el) => {
+    el.replaceChildren();
+    if (failed(el, ["el_land"], "Tabellen kunde inte laddas.")) return;
+    const d = [...rows("el_land")].sort((a, b) => (a.co2 ?? 1e9) - (b.co2 ?? 1e9));
+    const cols = [["Land", (r) => r.name], ["g CO₂/kWh", (r) => has(r.co2) ? f0(r.co2) : "—", 1], ["Förnybart %", (r) => has(r.renewable_pct) ? f0(r.renewable_pct) : "—", 1],
+      ["Kärnkraft %", (r) => has(r.nuclear_pct) ? f0(r.nuclear_pct) : "—", 1], ["Fossilt %", (r) => has(r.fossil_pct) ? f0(r.fossil_pct) : "—", 1],
+      ["Elområde", (r) => r.zone || "—"], ["Pris EUR/MWh", (r) => has(r.price_eur) ? f0(r.price_eur) : "—", 1],
+      ["Nettoimport GWh", (r) => has(r.net_import_gwh) ? f0(r.net_import_gwh) : "—", 1], ["Största kraftslag", (r) => r.largest || "—"]];
+    const t = document.createElement("table"), hr = document.createElement("tr");
+    for (const [h, , num] of cols) { const th = document.createElement("th"); th.textContent = h; if (num) th.className = "num"; hr.appendChild(th); }
+    t.appendChild(hr);
+    for (const r of d) {
+      const tr = document.createElement("tr");
+      for (const [, fn, num] of cols) { const td = document.createElement("td"); td.textContent = fn(r); if (num) td.className = "num"; tr.appendChild(td); }
+      t.appendChild(tr);
+    }
+    el.appendChild(t);
+  });
+
+  function redraw() { for (const n of ["el-map", "el-map-legend", "el-mix", "el-mix-legend", "el-mix-note"]) dash.draw(n); }
+  document.getElementById("el-map-measure").addEventListener("change", redraw);
+  document.getElementById("el-map-flows").addEventListener("change", redraw);
+  document.getElementById("el-mix-country").addEventListener("change", (e) => { selected = e.target.value; redraw(); });
+  document.getElementById("el-mix-unit").addEventListener("change", redraw);
 })();
 </script>

@@ -501,3 +501,19 @@ månadskorten tillbaka +0,12; månadskortsraden bara delvis verifierad). Använd
 om 4 kärnor). Öppet: samma trådgräns i `monthly-shadow.yml`, och K13:s varianter ska in i `k12_global`:s universum
 före nästa globala test. BLOCKED: Tillväxtverkets portal (bara sessionsbunden RPC), Prospera 1/2 år (Origo-PDF),
 regionala månadskort och elnät 2027 (ingen samlad källa). Slutrapport: `docs/auto3/STATUS.md` på `auto/status`.
+
+## 2026-12-04 – Elen i Europa i Sverigeläget
+**Vad:** ny sektion med Europakarta (koldioxidintensitet, spotpris eller andel förnybart per land, flödespilar), elmix per
+timme för Sverige och nio grannländer, spotpris SE1–SE4 mot Tyskland och automatiska nyckeltal (priskoppling SE4–DE,
+spread SE3–SE1, svensk nettoexport, tysk fossilandel). Inspirerad av Electricity Maps, egen design och öppna källor.
+**Källa:** Energy-Charts (Fraunhofer ISE), CC BY 4.0, utan nyckel. Den används i väntan på en ENTSO-E-nyckel, som
+behövs för egna serier per elområde. Hämtas i `pipeline weekly`, senaste sju hela dagarna. Pages bygger offline från
+cachen. Karta: Natural Earth 1:50m (public domain), committad som statisk fil (191 KB).
+**Val:** koldioxid är en schablon (IPCC AR5-medianer per kraftslag) och produktionsbaserad, utan flödesspårning.
+Lagring räknas som 0. Ett elområde per land på kartan. Åtta visningsgrupper (olja och lagring går in i Övrigt) i
+palettens validerade ordning.
+**Läckage:** inget. Sektionen är beskrivande och används inte i någon modell. Ett eventuellt prognosvärde (till exempel
+priskoppling SE4–DE eller tysk fossilandel som feature för el-komponenten) ska testas förregistrerat i ett eget spår.
+**Overifierat:** Energy-Charts svar har inte gått att hämta från agentmiljön (nätverksregel). Formatet bygger på andras
+kod och testas med syntetiska svar. Tecknet på gränsflöden (positivt = import) kontrolleras i loggen från första
+veckokörningen ("sign check": Sverige ska normalt vara nettoexportör).

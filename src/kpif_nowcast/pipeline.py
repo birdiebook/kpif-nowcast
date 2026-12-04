@@ -47,6 +47,16 @@ def fetch(observations: bool = True) -> None:
     for zone in features.ZONE_WEIGHTS:
         s = elpris.daily_prices(zone)
         print(f"   {zone}: {s.index.min().date()}..{s.index.max().date()} ({len(s)} days)")
+    if not rawcache.offline():  # offline the dashboard replays the saved raw files itself
+        print("== Energy-Charts: electricity mix, prices and flows in Europe, last 7 days (non-fatal)", flush=True)
+        try:
+            from kpif_nowcast.sources import energycharts
+
+            res = energycharts.fetch_all()
+            print(f"   {len(res['mix'])} countries, {len(res['price'])} zones, {len(res['flows'])} flow reporters; "
+                  f"failed: {res['failed'] or 'none'}")
+        except Exception as exc:  # noqa: BLE001 - a descriptive dashboard section must not stop the fetch
+            print(f"   skipped: {type(exc).__name__}: {exc}")
     print("== features", flush=True)
     features.refresh()
     if observations:
@@ -203,7 +213,11 @@ def main(argv: list[str] | None = None) -> None:
         from kpif_nowcast.sources import rawcache
         from kpif_nowcast.sources.scb import RAW_DIR
 
+        from kpif_nowcast.sources.energycharts import RAW_DIR as EC_DIR
+
         removed = rawcache.prune(RAW_DIR, max(args.keep, 1))
+        if EC_DIR.exists():
+            removed += rawcache.prune(EC_DIR, max(args.keep, 1))
         print(f"pruned {len(removed)} old raw files")
 
 

@@ -27,6 +27,9 @@ every file to upload (asset + datasets/<id>). A failing v2 section is skipped wi
 
 Run 3 (L10) adds the sections in sverige_sections.py (travel, rents, Prospera, electricity market, the krona,
 flash CPI vs outcome, the administered-price calendar and V2's evaluation), built from the rows known today.
+
+"Elen i Europa" (elmix.py) adds el_mix, el_land, el_pris, el_floden, el_geo and el_text from Energy-Charts:
+the last 7 full days, hourly, read from the raw files the weekly fetch saved (offline in the Pages build).
 """
 
 from __future__ import annotations
@@ -40,6 +43,7 @@ import numpy as np
 import pandas as pd
 
 from kpif_nowcast import observations as obs
+from kpif_nowcast import elmix as _elmix
 from kpif_nowcast import sverige_sections as _sections
 from kpif_nowcast.catalog import AREAS, CATALOG
 
@@ -257,6 +261,7 @@ DATASETS = {  # file name -> (title, description) for MANIFEST.json and the dash
                            "till förändringen i årstakt mot förra utfallet, i procentenheter."),
 }
 DATASETS.update(_sections.DATASETS)
+DATASETS.update(_elmix.DATASETS)
 
 PRISLED_GROUPS = {
     "kpi": "KPIF och delar, årstakt %",
@@ -525,6 +530,15 @@ def explain_frames(e: dict) -> dict[str, pd.DataFrame]:
     return {"explain_summary": summary, "explain_text": text, "explain_components": pd.DataFrame(comps)}
 
 
+def latest_eursek(table: pd.DataFrame) -> float | None:
+    """Latest monthly mean EUR/SEK in the observation table (for öre/kWh on the electricity map)."""
+    try:
+        s = obs.as_of("sek_eur", LATEST, table).dropna()
+    except Exception:  # noqa: BLE001
+        return None
+    return float(s.iloc[-1]) if len(s) else None
+
+
 TEMPLATE = Path(__file__).with_name("templates") / "sverige_index.html"
 
 
@@ -614,6 +628,15 @@ def main(out_dir: Path | None = None, with_k2: bool = True) -> list[str]:
                                        code_file=Path(_sections.__file__)))
 
     step("run3", run3_part)
+
+    def elmix_part() -> None:  # one fetch for all six datasets; a failed call is listed, not fatal
+        fx = latest_eursek(table)
+        src = f"{_elmix.ec.SOURCE_NOTE}, data/raw/energycharts/ (latest weekly fetch)"
+        for name, df in _elmix.build(fx=fx).items():
+            _write(name, df, "elmix.build: last 7 full days, hourly, local time", source=src, out_dir=out_dir,
+                   code_file=Path(_elmix.__file__))
+
+    step("elmix", elmix_part)
     write_page_and_manifest(out_dir)
 
     print("\nTop pressure now:")
