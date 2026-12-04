@@ -517,3 +517,12 @@ priskoppling SE4–DE eller tysk fossilandel som feature för el-komponenten) sk
 **Overifierat:** Energy-Charts svar har inte gått att hämta från agentmiljön (nätverksregel). Formatet bygger på andras
 kod och testas med syntetiska svar. Tecknet på gränsflöden (positivt = import) kontrolleras i loggen från första
 veckokörningen ("sign check": Sverige ska normalt vara nettoexportör).
+
+## 2026-12-04 – Samma-dagshämtning i observationstabellen
+**Problem:** veckohämtningen föll på datatestet `unique_key` (`hh_consumption_yy`, 2026-10). Skuggkörningen (05:23 UTC)
+och en senare hämtning samma dag fick olika värden, och `known_from` har dagupplösning. Det gav två rader med
+samma nyckel.
+**Val:** en ny hämtning samma dag ersätter dagens tidigare värde (källa och datum behålls) i stället för att lägga
+till en revisionsrad. Dagens sista värde gäller för dagen. Det är samma dagkonvention som tidigare (ett värde
+som släpps kl. 08 räknas som känt från dagens början), så det tillkommer ingen ny läckagerisk.
+Regressionstest: `tests/test_observations_upsert.py`.

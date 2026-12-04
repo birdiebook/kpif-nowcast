@@ -82,19 +82,31 @@ def upsert(series: str, values: pd.Series, fetched_at: date | None = None) -> in
     periods = pd.PeriodIndex(values.index, freq="M")
     default_kf = pd.Series(default_known_from(series, periods), index=values.index)
 
-    rows = []
+    # Rows of this series already fetched today, by period: a second fetch the same day (the monthly shadow run
+    # at dawn and the weekly run after an 08:00 release) replaces that value instead of adding a row with the
+    # same (series, period, known_from) key. known_from has day resolution, so the day's last value stands.
+    today_rows = existing[pd.to_datetime(existing["fetched_at"]) == fetched] if not is_backfill else existing.iloc[:0]
+    today_idx = {r.period: i for i, r in zip(today_rows.index, today_rows.itertuples())
+                 if pd.Timestamp(r.known_from) == fetched}
+
+    rows, replaced = [], 0
     for p, v in values.items():
         key = str(p)
         if key not in latest.index:
             kf = default_kf[p] if is_backfill else min(default_kf[p], fetched)
             rows.append((series, key, float(v), kf, "backfill" if is_backfill else "fetch", fetched))
         elif not np.isclose(latest[key], v, rtol=0, atol=1e-9):
-            rows.append((series, key, float(v), fetched, "revision", fetched))
+            if key in today_idx:  # same-day re-fetch: update the value, keep the row's source and dates
+                table.loc[today_idx[key], "value"] = float(v)
+                replaced += 1
+            else:
+                rows.append((series, key, float(v), fetched, "revision", fetched))
     if rows:
         new = pd.DataFrame(rows, columns=COLUMNS)
         table = new if table.empty else pd.concat([table, new], ignore_index=True)
+    if rows or replaced:
         save(table)
-    return len(rows)
+    return len(rows) + replaced
 
 
 def as_of(series: str, when: pd.Timestamp | str, table: pd.DataFrame | None = None) -> pd.Series:
