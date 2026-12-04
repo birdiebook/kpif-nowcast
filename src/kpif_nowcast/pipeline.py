@@ -55,6 +55,7 @@ def fetch(observations: bool = True) -> None:
             res = energycharts.fetch_all()
             print(f"   {len(res['mix'])} countries, {len(res['price'])} zones, {len(res['flows'])} flow reporters; "
                   f"failed: {res['failed'] or 'none'}")
+            print(f"   sign check: {energycharts.sign_check(res)}")
         except Exception as exc:  # noqa: BLE001 - a descriptive dashboard section must not stop the fetch
             print(f"   skipped: {type(exc).__name__}: {exc}")
     print("== features", flush=True)

@@ -67,7 +67,11 @@ def _get(endpoint: str, key: str, params: dict, session: requests.Session, today
     if rawcache.offline():
         return json.loads(rawcache.require(RAW_DIR, name).read_text(encoding="utf-8"))
     for attempt in range(MAX_RETRIES):
-        resp = session.get(f"{BASE}/{endpoint}", params=params, timeout=60, headers={"accept": "application/json"})
+        try:
+            resp = session.get(f"{BASE}/{endpoint}", params=params, timeout=60, headers={"accept": "application/json"})
+        except (requests.ConnectionError, requests.Timeout):  # the API drops connections now and then
+            time.sleep(5 * (attempt + 1))
+            continue
         if resp.status_code in (429, 502, 503, 504):
             wait = int(resp.headers.get("Retry-After", 10 * (attempt + 1)))
             time.sleep(min(wait, 120))
@@ -128,6 +132,25 @@ def parse_cbet(payload: dict) -> pd.DataFrame:
     out = pd.concat(frames, ignore_index=True).dropna(subset=["gw"])
     out.loc[out["neighbour"].str.lower() == "sum", "neighbour"] = "sum"
     return out
+
+
+def sign_check(res: dict) -> str | None:
+    """Is positive cbet = import? Compare Sweden's generation minus load (public_power) with its cbet net sum.
+
+    Independent of the flow sign: if Sweden produced more than it used, the net flow must be an export.
+    """
+    mix, flows = res["mix"].get("se"), res["flows"].get("se")
+    if mix is None or flows is None or mix.empty or flows.empty:
+        return None
+    from kpif_nowcast import elmix
+
+    cat = mix["name"].map(lambda n: elmix.classify(n)[0])
+    gen = mix[cat.notna()].groupby("ts")["mw"].sum().clip(lower=0).mean() / 1000
+    load = mix[mix["name"].str.lower() == "load"]["mw"].mean() / 1000
+    net = flows.loc[flows["neighbour"] == "sum", "gw"].mean()
+    agree = (gen - load < 0) == (net > 0)  # positive = import <=> Sweden short of power
+    return (f"Sweden: generation {gen:.1f} GW - load {load:.1f} GW = {gen - load:+.1f} GW; cbet sum {net:+.1f} GW -> "
+            f"{'consistent with' if agree else 'CONTRADICTS'} 'positive = import'")
 
 
 def _params(key: str, start: date, end: date, field: str) -> dict:

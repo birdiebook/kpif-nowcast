@@ -161,3 +161,42 @@ def test_window_and_params():
     assert ec._params("se", date(2026, 11, 27), date(2026, 12, 3), "country") == {
         "country": "se", "start": "2026-11-27", "end": "2026-12-04"}
     assert ec._name("price", "DE-LU") == "price_delu"
+
+
+def test_sign_check_uses_generation_minus_load():
+    res = {"mix": {"se": ec.parse_public_power(_power_payload({"Nuclear": 6000, "Wind onshore": 4000, "Load": 7000}))},
+           "flows": {"se": ec.parse_cbet(_cbet_payload({"sum": -3.0}))}}
+    assert "consistent with" in ec.sign_check(res) and "+3.0 GW" in ec.sign_check(res)
+    res["flows"]["se"] = ec.parse_cbet(_cbet_payload({"sum": 3.0}))
+    assert "CONTRADICTS" in ec.sign_check(res)
+    assert ec.sign_check({"mix": {}, "flows": {}}) is None
+
+
+def test_get_retries_dropped_connections(tmp_path, monkeypatch):
+    import requests
+
+    monkeypatch.setattr(ec, "RAW_DIR", tmp_path)
+    monkeypatch.setattr(ec, "PAUSE", 0)
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    calls = {"n": 0}
+
+    class Resp:
+        status_code = 200
+        headers = {}
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return _price_payload(10)
+
+    def get(*a, **k):
+        calls["n"] += 1
+        if calls["n"] < 3:
+            raise requests.ConnectionError("Remote end closed connection without response")
+        return Resp()
+
+    session = requests.Session()
+    monkeypatch.setattr(session, "get", get)
+    out = ec._get("price", "SE3", {"bzn": "SE3"}, session, TODAY)
+    assert calls["n"] == 3 and len(out["price"]) > 0 and (tmp_path / "price_se3_20261204.json").exists()
